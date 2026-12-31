@@ -6,7 +6,7 @@ namespace ContextBoard.Desktop;
 
 public sealed class SettingsWindow : Window
 {
-    public SettingsWindow(EditorService editor)
+    public SettingsWindow(EditorService editor, BoardStore store)
     {
         Title = "Settings"; Width = 580; Height = 300; MinWidth = 480; WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var settings = editor.Load();
@@ -23,12 +23,20 @@ public sealed class SettingsWindow : Window
         mode.SelectionChanged += (_, _) => Update(); Update();
         browse.Click += (_, _) => { var picker = new OpenFileDialog { Filter = "Applications (*.exe)|*.exe", CheckFileExists = true, Title = "Choose an editor" }; if (picker.ShowDialog(this) == true) path.Text = picker.FileName; };
         panel.Children.Add(new TextBlock { Text = "Files are opened in the selected app. Changes are read from disk when ticket context is requested.", TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.DimGray });
+        panel.Children.Add(new TextBlock { Text = "AI orchestration guidance", FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = "These values are sent through MCP as guidance only; they do not launch agents or validate availability.", TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.DimGray });
+        var guidance = store.GetProjectGuidance();
+        var orchestrator = new TextBox { Text = guidance.Orchestrator, Margin = new Thickness(0, 4, 0, 4) };
+        orchestrator.ToolTip = "Orchestrator identifier (optional)";
+        var model = new TextBox { Text = guidance.DefaultModel, Margin = new Thickness(0, 4, 0, 4) };
+        model.ToolTip = "Default subagent model (optional)";
+        panel.Children.Add(orchestrator); panel.Children.Add(model);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         var cancel = new Button { Content = "Cancel", IsCancel = true };
         var save = new Button { Content = "Save", IsDefault = true };
         save.Click += (_, _) =>
         {
-            try { editor.Save(new EditorSettings((string)mode.SelectedValue, path.Text)); DialogResult = true; }
+            try { editor.Save(new EditorSettings((string)mode.SelectedValue, path.Text)); store.SaveProjectGuidance(new ProjectGuidance(orchestrator.Text, model.Text)); DialogResult = true; }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error); }
         };
         actions.Children.Add(cancel); actions.Children.Add(save); panel.Children.Add(actions); Content = panel;

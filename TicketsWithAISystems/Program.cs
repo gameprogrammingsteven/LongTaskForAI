@@ -50,6 +50,12 @@ app.MapPut("/api/objectives/{id:guid}", (Guid id, ObjectiveInput input, BoardSto
 app.MapPut("/api/objectives/order", (Guid[] ids, BoardStore store) => { store.ReorderObjectives(ids); return store.GetBoard(); });
 app.MapPut("/api/project-links", (string[] links, BoardStore store) => store.SaveProjectLinks(links));
 app.MapPut("/api/subagents", (string[] names, BoardStore store) => store.SaveSubagents(names));
+app.MapGet("/api/guidance", (BoardStore store) => store.GetProjectGuidance());
+app.MapPut("/api/guidance", (ProjectGuidance guidance, BoardStore store) => store.SaveProjectGuidance(guidance));
+app.MapGet("/api/screens", (BoardStore store) => store.GetBoard().Screens);
+app.MapPost("/api/screens", (ScreenInput input, BoardStore store) => store.SaveScreen(null, input));
+app.MapPut("/api/screens/{id:guid}", (Guid id, ScreenInput input, BoardStore store) => store.SaveScreen(id, input));
+app.MapDelete("/api/screens/{id:guid}", (Guid id, BoardStore store) => { store.DeleteScreen(id); return Results.NoContent(); });
 app.MapPost("/api/templates/{name}", (string name, BoardStore store) => store.ApplyTemplate(name));
 app.MapPost("/api/tickets", (TicketInput input, BoardStore store) => store.SaveTicket(null, input));
 app.MapPut("/api/tickets/{id:guid}", (Guid id, TicketInput input, BoardStore store) => store.SaveTicket(id, input));
@@ -57,6 +63,8 @@ app.MapPut("/api/tickets/{id:guid}/status", (Guid id, StatusInput input, BoardSt
 app.MapDelete("/api/tickets/{id:guid}", (Guid id, BoardStore store) => { store.DeleteTicket(id); return Results.NoContent(); });
 app.MapGet("/api/documents", (BoardStore store) => store.ListDocuments());
 app.MapGet("/api/external-links", (BoardStore store) => store.ListExternalLinks());
+app.MapPost("/api/external-links", (ExternalLinkInput input, BoardStore store) => store.AddExternalLink(input.Scope, input.Path, input.IsDirectory));
+app.MapDelete("/api/external-links/{id:guid}", (Guid id, BoardStore store) => { store.RemoveExternalLink(id); return Results.NoContent(); });
 app.MapGet("/api/documents/content", (string path, BoardStore store) => store.ReadDocument(path));
 app.MapPost("/api/documents/content", (DocumentInput input, BoardStore store) => store.SaveDocument(input, true));
 app.MapPut("/api/documents/content", (DocumentInput input, BoardStore store) => store.SaveDocument(input, false));

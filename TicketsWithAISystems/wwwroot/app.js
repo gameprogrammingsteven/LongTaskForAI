@@ -18,6 +18,21 @@ const subagentLabel = element('label', 'Subagent');
 const subagentSelect = element('select'); subagentSelect.name = 'subagent'; subagentLabel.append(subagentSelect);
 $('ticket-form').insertBefore(subagentLabel, $('ticket-form').querySelector('.form-actions'));
 const sidebar = element('aside'); $('board').before(sidebar);
+sidebar.addEventListener('dragover', event => { event.preventDefault(); sidebar.classList.add('drop-target'); });
+sidebar.addEventListener('dragleave', () => sidebar.classList.remove('drop-target'));
+sidebar.addEventListener('drop', async event => {
+  event.preventDefault(); sidebar.classList.remove('drop-target');
+  try {
+    const files = [...(event.dataTransfer?.files || [])];
+    const uri = event.dataTransfer?.getData('text/uri-list') || event.dataTransfer?.getData('text/plain');
+    if (files.length) {
+      for (const file of files) await api('/api/external-links', { method: 'POST', body: JSON.stringify({ scope: 'app', path: file.path, isDirectory: file.type === '' }) });
+    } else if (uri && /^https?:\/\//i.test(uri.trim())) {
+      await api('/api/external-links', { method: 'POST', body: JSON.stringify({ scope: 'app', path: uri.trim(), isDirectory: false }) });
+    } else throw new Error('Drop a file, folder, or HTTP/HTTPS URL.');
+    await refresh();
+  } catch (error) { showError(error); }
+});
 const subagentDialog = element('dialog'); subagentDialog.setAttribute('aria-labelledby', 'subagent-dialog-title');
 const subagentForm = element('form');
 const subagentTitle = element('h2', 'Project subagents'); subagentTitle.id = 'subagent-dialog-title';

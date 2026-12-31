@@ -9,6 +9,7 @@ public sealed partial class BoardStore : IDisposable
     private ILiteCollection<Objective> Objectives => database.GetCollection<Objective>("objectives");
     private ILiteCollection<Ticket> Tickets => database.GetCollection<Ticket>("tickets");
     private ILiteCollection<ExternalContextLink> ExternalLinks => database.GetCollection<ExternalContextLink>("external_links");
+    private ILiteCollection<Screen> Screens => database.GetCollection<Screen>("screens");
 
     public BoardStore(IConfiguration configuration, IWebHostEnvironment environment)
         : this(ResolveDataDirectory(configuration["Board:DataDirectory"], environment.ContentRootPath))
@@ -21,6 +22,7 @@ public sealed partial class BoardStore : IDisposable
         contextRoot = Path.Combine(root, "context");
         Directory.CreateDirectory(Path.Combine(contextRoot, "app"));
         Directory.CreateDirectory(Path.Combine(contextRoot, "objectives"));
+        Directory.CreateDirectory(Path.Combine(contextRoot, "screens"));
         database = new LiteDatabase(new ConnectionString { Filename = Path.Combine(root, "board.db"), Connection = ConnectionType.Shared });
     }
 
@@ -41,7 +43,7 @@ public sealed partial class BoardStore : IDisposable
             var objectives = OrderedObjectives();
             var order = objectives.Select((objective, index) => (objective.Id, index)).ToDictionary(x => x.Id, x => x.index);
             var tickets = Tickets.FindAll().OrderBy(x => order.GetValueOrDefault(x.ObjectiveId, int.MaxValue)).ThenBy(x => x.CreatedAt).ToArray();
-            return new Board(objectives, tickets, GetProjectLinks(), PriorityGuidance, GetSubagents());
+            return new Board(objectives, tickets, GetProjectLinks(), PriorityGuidance, GetSubagents(), Screens.FindAll().OrderBy(x => x.Title).ToArray(), GetProjectGuidance());
         }
     }
 
@@ -110,6 +112,8 @@ public sealed partial class BoardStore : IDisposable
         {
             var documents = new List<DocumentSummary>();
             AddDocuments(documents, "app", "Overall app");
+            foreach (var screen in Screens.FindAll().OrderBy(x => x.Title))
+                AddDocuments(documents, $"screens/{screen.Id:D}", screen.Title);
             foreach (var objective in Objectives.FindAll().OrderBy(x => x.Title))
                 AddDocuments(documents, $"objectives/{objective.Id:D}", objective.Title);
             return documents.ToArray();
@@ -184,7 +188,15 @@ public sealed partial class BoardStore : IDisposable
         lock (gate)
         {
             _ = DocumentPath($"{scope}/scope-check.md");
-            if (!Path.IsPathFullyQualified(path)) throw new ArgumentException("Choose an absolute path.");
+            if (Uri.TryCreate(path, UriKind.Absolute, out var web) && web.Scheme is "http" or "https")
+            {
+                var webLink = new ExternalContextLink { Id = Guid.NewGuid(), Scope = scope, FullPath = web.ToString(), IsWeb = true };
+                if (ExternalLinks.FindAll().Any(x => x.Scope == scope && x.IsWeb && string.Equals(x.FullPath, webLink.FullPath, StringComparison.OrdinalIgnoreCase)))
+                    throw new ArgumentException("This web link is already linked to that scope.");
+                ExternalLinks.Insert(webLink);
+                return webLink;
+            }
+            if (!Path.IsPathFullyQualified(path)) throw new ArgumentException("Choose an absolute path or HTTP/HTTPS URL.");
             var fullPath = Path.GetFullPath(path);
             if (isDirectory ? !Directory.Exists(fullPath) : !File.Exists(fullPath))
                 throw new FileNotFoundException("The selected external file or folder does not exist.", fullPath);
@@ -217,6 +229,7 @@ public sealed partial class BoardStore : IDisposable
 
     private static IEnumerable<string> ExternalFiles(ExternalContextLink link)
     {
+        if (link.IsWeb) yield break;
         if (!link.IsDirectory)
         {
             if (!File.Exists(link.FullPath)) throw new FileNotFoundException("Linked file not found.", link.FullPath);
@@ -306,7 +319,8 @@ public sealed partial class BoardStore : IDisposable
     {
         var parts = path?.Split('/') ?? [];
         var validScope = parts.Length == 2 && parts[0] == "app" ||
-            parts.Length == 3 && parts[0] == "objectives" && Guid.TryParseExact(parts[1], "D", out var objectiveId) && Objectives.Exists(x => x.Id == objectiveId);
+            parts.Length == 3 && parts[0] == "objectives" && Guid.TryParseExact(parts[1], "D", out var objectiveId) && Objectives.Exists(x => x.Id == objectiveId) ||
+            parts.Length == 3 && parts[0] == "screens" && Guid.TryParseExact(parts[1], "D", out var screenId) && Screens.Exists(x => x.Id == screenId);
         if (!validScope || !Regex.IsMatch(parts[^1], @"\A[A-Za-z0-9][A-Za-z0-9 _.-]{0,119}\.md\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             throw new ArgumentException("Use an existing scope and a simple Markdown filename (letters, numbers, spaces, dots, hyphens or underscores). ");
         var scope = string.Join('/', parts[..^1]);
@@ -324,6 +338,7 @@ public sealed partial class BoardStore : IDisposable
             directory = Path.Combine(directory, part);
             if (Directory.Exists(directory)) RejectLink(directory);
         }
+
         return directory;
     }
 
@@ -349,6 +364,14 @@ public sealed class Objective
     public string[] WebLinks { get; set; } = [];
 }
 
+public sealed class Screen
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string[] WebLinks { get; set; } = [];
+}
+
 public sealed class Ticket
 {
     public Guid Id { get; set; }
@@ -369,6 +392,7 @@ public sealed class ExternalContextLink
     public string Scope { get; set; } = "";
     public string FullPath { get; set; } = "";
     public bool IsDirectory { get; set; }
+    public bool IsWeb { get; set; }
     public string Reference => $"external:{Id:D}";
 }
 
@@ -378,5 +402,8 @@ public record DocumentInput(string Path, string? Content);
 public record StatusInput(string Status);
 public record DocumentSummary(string Path, string Scope);
 public record ContextDocument(string Path, string Content);
-public record Board(Objective[] Objectives, Ticket[] Tickets, string[] ProjectWebLinks, string PriorityGuidance, string[] Subagents);
+public record Board(Objective[] Objectives, Ticket[] Tickets, string[] ProjectWebLinks, string PriorityGuidance, string[] Subagents, Screen[] Screens, ProjectGuidance Guidance);
 public record TicketContext(Ticket Ticket, Objective Objective, ContextDocument[] Documents, ExternalContextLink[] ExternalLinks, string[] ProjectWebLinks, string PriorityGuidance);
+public record ScreenInput(string? Title, string? Description, string[]? WebLinks = null);
+public record ProjectGuidance(string Orchestrator, string DefaultModel);
+public record ExternalLinkInput(string Scope, string Path, bool IsDirectory);

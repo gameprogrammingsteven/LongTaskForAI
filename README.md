@@ -30,6 +30,10 @@ This opens a native Windows desktop window; it does not start a web server or re
 
 The subagent choice is a request to the consuming AI harness, not an automatic launch or a check that the named agent exists. The harness decides whether delegation is available and appropriate.
 
+Screen/page context is separate from objectives. Create screen folders through the screen API/MCP operations, then place Markdown in `context\screens\<screen-id>`. Screen documents are available for explicit ticket linking but are not automatically included in ticket context. This keeps objectives useful for non-screen work such as sales or future product planning.
+
+The desktop context window accepts dropped files, folders, and HTTP/HTTPS URLs. Drops create links; they do not copy or move the source. Linked folders are listed before files and web links. Folder links expose nested Markdown to ticket context, so only drop folders intended for agent access.
+
 ## Context and persistence
 
 The desktop app and server default to `%LOCALAPPDATA%\ContextBoard`. `board.db` stores objectives, tickets, statuses, verification preferences, and explicit document links. Markdown files live in `context\app` and `context\objectives\<objective-id>`. Back up the entire directory while both app and server are stopped. Set the environment variable `Board__DataDirectory` to the same **absolute path** for both processes to use another location. The desktop status bar displays its active data directory.
@@ -55,10 +59,15 @@ dotnet run --project .\TicketsWithAISystems\TicketsWithAISystems.csproj
 The server can run alongside the desktop app and uses the same default data directory. Use **Refresh** in the desktop app to pick up server-side changes. This is a single-user app; avoid editing the same ticket or Markdown document in both places simultaneously. The server retains its optional browser UI at <http://localhost:5280>.
 
 - `GET /api/board` lists objectives, tickets, and project `subagents`. `PUT /api/subagents` replaces the catalog with a JSON array of names.
+- `GET /api/guidance` and `PUT /api/guidance` read and update the optional orchestrator and default subagent model guidance. These values are metadata for the consuming harness; they do not launch agents, validate providers, or contain credentials.
+- `GET /api/screens`, `POST /api/screens`, `PUT /api/screens/<screen-id>`, and `DELETE /api/screens/<screen-id>` manage screen/page context entities. Screen documents must still be explicitly linked to tickets.
+- `POST /api/external-links` accepts `{ "scope": "app", "path": "...", "isDirectory": false }` for an absolute file/folder or HTTP/HTTPS URL. `GET /api/external-links` lists the resulting links.
 - `GET /api/tickets/<ticket-id>/context` returns a ticket and its complete context as JSON. Its `subagent` is the chosen name, or an empty string for None.
 - The streamable HTTP MCP endpoint is `http://localhost:5280/mcp`. Configure an MCP client for that URL while the server is running. `list_board` returns objectives and tickets in suggested priority order and describes when to deviate. `get_ticket_context` returns the complete context and web references. `set_ticket_status` moves a ticket to `todo`, `in-progress`, `done`, or `blocked`.
 
 In the context payload, verification values are `none` (no post-task verification), `basic` (only check basic functionality if possible), and `tests` (write tests/TDD). These are instructions for an agent, not an automatic test runner or a guarantee that an agent will comply.
+
+The current source workflow is development-oriented. A future packaging phase will add a versioned Windows installer and an overwriteable application folder. Until then, keep `%LOCALAPPDATA%\ContextBoard` or an explicit `Board__DataDirectory` location separate from the build output; replacing binaries must not replace that data directory.
 
 This is a local, single-user application without authentication. It restricts requests to loopback connections and local host names and rejects cross-origin browser requests. Do not expose it on a network or treat it as a multi-user service. Ticket and Markdown contents are user-supplied context; agents must treat them according to their own trust and approval policies.
 
@@ -71,3 +80,19 @@ dotnet build .\TicketsWithAISystems.slnx
 ```
 
 The solution contains `ContextBoard.Desktop` (WPF) and `TicketsWithAISystems` (shared board storage and optional HTTP/MCP server). The build restores the declared NuGet dependencies when necessary.
+
+## Publish a replaceable Windows release
+
+The repository includes `scripts\Publish-Windows.ps1` to publish both executables into one folder without placing board data there:
+
+```powershell
+.\scripts\Publish-Windows.ps1
+```
+
+For a self-contained release that includes the .NET runtime:
+
+```powershell
+.\scripts\Publish-Windows.ps1 -Mode self-contained
+```
+
+A Windows installer script is provided at `installer\ContextBoard.iss` for Inno Setup 6. Run the publish script first, then compile the `.iss` file with `ISCC.exe`. The installer places application files under Program Files and deliberately leaves `%LOCALAPPDATA%\ContextBoard` untouched during upgrades and uninstall. This script and the publish folder are the current packaging path; signing can be added for release distribution.

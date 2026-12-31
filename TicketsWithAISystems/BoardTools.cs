@@ -17,4 +17,15 @@ public static class BoardTools
     [McpServerTool, Description("Move a ticket to todo, in-progress, done, or blocked. Preserve its other fields.")]
     public static string SetTicketStatus(BoardStore store, [Description("Ticket ID.")] Guid ticketId, [Description("One of: todo, in-progress, done, blocked.")] string status) =>
         JsonSerializer.Serialize(store.SetTicketStatus(ticketId, status), JsonOptions);
+
+    [McpServerTool, Description("List the project's screen/page context entities. Their documents are not automatically included in ticket context; link them explicitly to a ticket.")]
+    public static string ListScreens(BoardStore store) => JsonSerializer.Serialize(store.GetBoard().Screens, JsonOptions);
+
+    [McpServerTool, Description("Create or update a screen/page context entity. This stores metadata only; screen documents remain explicit context links.")]
+    public static string SaveScreen(BoardStore store, [Description("Existing screen ID, or empty for a new screen.")] Guid? screenId, ScreenInput input) =>
+        JsonSerializer.Serialize(store.SaveScreen(screenId, input), JsonOptions);
+
+    [McpServerTool, Description("Read or update project-level orchestrator and default subagent model guidance. These values do not launch agents or validate provider availability.")]
+    public static string SetProjectGuidance(BoardStore store, ProjectGuidance guidance) =>
+        JsonSerializer.Serialize(store.SaveProjectGuidance(guidance), JsonOptions);
 }

@@ -25,6 +25,52 @@ public sealed partial class BoardStore
         }
     }
 
+    public ProjectGuidance GetProjectGuidance()
+    {
+        lock (gate)
+        {
+            var settings = ProjectSettings.FindById(1);
+            return new ProjectGuidance(settings?.Orchestrator ?? "", settings?.DefaultModel ?? "");
+        }
+    }
+
+    public ProjectGuidance SaveProjectGuidance(ProjectGuidance guidance)
+    {
+        lock (gate)
+        {
+            var settings = ProjectSettings.FindById(1) ?? new ProjectSettings { Id = 1 };
+            settings.Orchestrator = guidance.Orchestrator?.Trim() ?? "";
+            settings.DefaultModel = guidance.DefaultModel?.Trim() ?? "";
+            ProjectSettings.Upsert(settings);
+            return new ProjectGuidance(settings.Orchestrator, settings.DefaultModel);
+        }
+    }
+
+    public Screen SaveScreen(Guid? id, ScreenInput input)
+    {
+        lock (gate)
+        {
+            var screen = id is null ? new Screen { Id = Guid.NewGuid() } : Screens.FindById(id.Value) ?? throw new KeyNotFoundException("Screen not found.");
+            screen.Title = string.IsNullOrWhiteSpace(input.Title) ? throw new ArgumentException("Screen title is required.") : input.Title.Trim();
+            screen.Description = input.Description?.Trim() ?? "";
+            if (input.WebLinks is not null) screen.WebLinks = ValidateWebLinks(input.WebLinks);
+            Directory.CreateDirectory(Path.Combine(contextRoot, "screens", screen.Id.ToString("D")));
+            Screens.Upsert(screen);
+            return screen;
+        }
+    }
+
+    public void DeleteScreen(Guid id)
+    {
+        lock (gate)
+        {
+            var scope = $"screens/{id:D}";
+            if (Tickets.FindAll().Any(x => x.LinkedDocuments.Any(y => y.StartsWith(scope + "/", StringComparison.OrdinalIgnoreCase))))
+                throw new InvalidOperationException("Remove this screen's documents from tickets before deleting it.");
+            if (!Screens.Delete(id)) throw new KeyNotFoundException("Screen not found.");
+        }
+    }
+
     public Ticket SetTicketStatus(Guid id, string status)
     {
         lock (gate)
@@ -128,4 +174,6 @@ public sealed class ProjectSettings
     public int Id { get; set; }
     public string[] WebLinks { get; set; } = [];
     public string[] Subagents { get; set; } = [];
+    public string Orchestrator { get; set; } = "";
+    public string DefaultModel { get; set; } = "";
 }

@@ -9,7 +9,7 @@ public partial class MainWindow : Window
 {
     private readonly BoardStore store;
     private readonly EditorService editor;
-    private Board board = new([], [], [], BoardStore.PriorityGuidance, []);
+    private Board board = new([], [], [], BoardStore.PriorityGuidance, [], [], new ProjectGuidance("", ""));
     private bool refreshing;
     private static readonly Choice[] Statuses = [new("todo", "To do"), new("in-progress", "In progress"), new("done", "Done"), new("blocked", "Blocked")];
     private static readonly Choice[] Verifications = [new("none", "None"), new("basic", "Only check basic functionality if possible"), new("tests", "Write tests/TDD")];
@@ -122,7 +122,7 @@ public partial class MainWindow : Window
     private void EditObjective_Click(object sender, RoutedEventArgs e) => TryAction(() => EditObjective(board.Objectives.First(x => x.Id == ((ObjectiveChoice)ObjectiveFilter.SelectedItem).Id)));
     private void AddTicket_Click(object sender, RoutedEventArgs e) => TryAction(() => EditTicket(null));
     private void Documents_Click(object sender, RoutedEventArgs e) => TryAction(() => { new DocumentsWindow(store, editor) { Owner = this }.ShowDialog(); RefreshBoard(); });
-    private void Settings_Click(object sender, RoutedEventArgs e) => TryAction(() => new SettingsWindow(editor) { Owner = this }.ShowDialog());
+    private void Settings_Click(object sender, RoutedEventArgs e) => TryAction(() => new SettingsWindow(editor, store) { Owner = this }.ShowDialog());
     private void Refresh_Click(object sender, RoutedEventArgs e) => TryAction(RefreshBoard);
     private void MoveUp_Click(object sender, RoutedEventArgs e) => TryAction(() => MovePriority(-1));
     private void MoveDown_Click(object sender, RoutedEventArgs e) => TryAction(() => MovePriority(1));
