@@ -1,0 +1,13 @@
+# Build output and Visual Studio state
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# Local configuration and board data
+.env
+.env.*
+*.db
+*.db-log
+TicketsWithAISystems/Data/

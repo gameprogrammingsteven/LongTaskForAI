@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ContextBoard.Desktop/ContextBoard.Desktop.csproj" />
+  <Project Path="TicketsWithAISystems/TicketsWithAISystems.csproj" />
+</Solution>

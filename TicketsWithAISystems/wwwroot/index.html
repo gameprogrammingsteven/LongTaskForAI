@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Context Board</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><p class="eyebrow">A local workspace for AI-ready work</p><h1>Context Board</h1></div>
+    <div class="actions"><button id="documents-button" class="secondary">Context documents</button><button id="objective-button" class="secondary">+ Objective</button><button id="ticket-button">+ Ticket</button></div>
+  </header>
+  <main>
+    <section class="intro"><div><h2>Work, with the whole picture.</h2><p>Organize tickets by current objective. Give each agent the context it needs in one read.</p></div><div class="actions"><label>Current objective <select id="objective-filter"><option value="">All objectives</option></select></label><button id="edit-objective" class="secondary" disabled>Edit objective</button></div></section>
+    <div id="error" class="error" role="alert" hidden></div>
+    <section id="board" class="board" aria-label="Kanban board"></section>
+  </main>
+  <dialog id="objective-dialog"><form id="objective-form"><div class="dialog-head"><div><p class="eyebrow">The bigger picture</p><h2>Current objective</h2></div><button type="button" class="close" data-close aria-label="Close">&times;</button></div><input name="id" type="hidden"><label>Title<input name="title" required maxlength="200" placeholder="What are we working toward?"></label><label>Context and intent<textarea name="description" rows="5" placeholder="Describe the design, sales goal, or future feature."></textarea></label><div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button>Save objective</button></div></form></dialog>
+  <dialog id="ticket-dialog"><form id="ticket-form"><div class="dialog-head"><div><p class="eyebrow">A clear next step</p><h2>Ticket</h2></div><button type="button" class="close" data-close aria-label="Close">&times;</button></div><input name="id" type="hidden"><label>Title<input name="title" required maxlength="200" placeholder="What needs to be done?"></label><label>Current objective<select name="objectiveId" required></select></label><label>Instructions<textarea name="description" rows="5" placeholder="Describe the task, constraints, and expected outcome."></textarea></label><div class="form-row"><label>Status<select name="status"><option value="todo">To do</option><option value="in-progress">In progress</option><option value="done">Done</option></select></label><label>Post-task verify<select name="verification"><option value="none">None</option><option value="basic">Only check basic functionality if possible</option><option value="tests">Write tests/TDD</option></select></label></div><fieldset><legend>Additional linked documents</legend><p class="hint">Overall app and current objective documents are always included. Select any other documents to include too.</p><div id="ticket-documents" class="check-list"></div></fieldset><div class="form-actions"><button type="button" class="secondary" data-close>Cancel</button><button>Save ticket</button></div></form></dialog>
+  <dialog id="documents-dialog" class="wide"><div class="dialog-head"><div><p class="eyebrow">Markdown library</p><h2>Context documents</h2><p class="hint">Files are stored on disk. All app and objective documents are included automatically in their tickets.</p></div><button type="button" class="close" data-close aria-label="Close">&times;</button></div><div class="document-layout"><div><h3>Existing documents</h3><div id="document-list" class="document-list"></div><h3>New document</h3><form id="new-document-form"><label>Scope<select name="scope"></select></label><label>Filename<input name="filename" required placeholder="design.md" pattern="[A-Za-z0-9][A-Za-z0-9 _.-]*\.md" title="Use a simple filename ending in .md"></label><button>Create document</button></form></div><form id="document-form"><label>Editing <strong id="document-name">Choose a document</strong><textarea name="content" rows="18" disabled></textarea></label><div class="form-actions"><button disabled>Save document</button></div></form></div></dialog>
+  <dialog id="context-dialog" class="wide"><div class="dialog-head"><div><p class="eyebrow">Ready for an agent</p><h2>Complete ticket context</h2><p class="hint">This is the same payload available from the API and MCP tool.</p></div><button type="button" class="close" data-close aria-label="Close">&times;</button></div><pre id="context-output"></pre><div class="form-actions"><button id="copy-context" class="secondary" type="button">Copy JSON</button><button type="button" data-close>Close</button></div></dialog>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<Window x:Class="ContextBoard.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Context Board" Width="1200" Height="760" MinWidth="800" MinHeight="500"
+        WindowStartupLocation="CenterScreen" Background="#F4F6FB">
+    <DockPanel>
+        <Border Background="White" BorderBrush="#E4E8F0" BorderThickness="0,0,0,1" Padding="24,16" DockPanel.Dock="Top">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel><TextBlock Text="CONTEXT BOARD" Foreground="#4F46E5" FontWeight="Bold" FontSize="12"/><TextBlock Text="Work, with the whole picture." FontSize="23" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Context documents" Click="Documents_Click"/>
+                    <Button Content="+ Objective" Click="AddObjective_Click"/>
+                    <Button Content="+ Ticket" Click="AddTicket_Click" Background="#4F46E5" Foreground="White"/>
+                    <Button Content="Templates" Click="Templates_Click"/>
+                    <Button Content="&#x2699;" ToolTip="Settings" AutomationProperties.Name="Settings" FontSize="18" Click="Settings_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border Padding="24,14" DockPanel.Dock="Top">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Current objective" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="SemiBold"/>
+                <ComboBox x:Name="ObjectiveFilter" Width="250" Margin="0,0,10,0" DisplayMemberPath="Label" SelectionChanged="ObjectiveFilter_SelectionChanged"/>
+                <Button x:Name="EditObjectiveButton" Content="Edit objective" Click="EditObjective_Click" IsEnabled="False"/>
+                <Button Content="Refresh" Click="Refresh_Click"/>
+            </StackPanel>
+        </Border>
+        <StatusBar DockPanel.Dock="Bottom"><TextBlock x:Name="DataLocation"/></StatusBar>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <Grid Margin="24,0,24,24" MinWidth="1250">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="White" CornerRadius="8" Padding="12" Margin="0,0,8,0"><StackPanel>
+                    <TextBlock Text="PROJECT CONTEXT" FontWeight="Bold" Margin="0,0,0,8"/>
+                    <TextBlock Text="Global documents and web links" FontWeight="SemiBold"/>
+                    <ListBox x:Name="GlobalContext" Height="100" DisplayMemberPath="Label" MouseDoubleClick="Context_DoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+                    <TextBlock Text="Selected objective context" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                    <ListBox x:Name="ObjectiveContext" Height="100" DisplayMemberPath="Label" MouseDoubleClick="Context_DoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+                    <TextBlock Text="Double-click an item to open it." Foreground="DimGray" Margin="0,4,0,4"/>
+                    <WrapPanel><Button Content="Documents" Click="Documents_Click"/><Button Content="Project links" Click="ProjectLinks_Click"/></WrapPanel>
+                    <TextBlock Text="OBJECTIVE PRIORITY" FontWeight="Bold" Margin="0,16,0,4"/>
+                    <TextBlock Text="Suggested order, not a strict dependency." TextWrapping="Wrap" Foreground="DimGray" Margin="0,0,0,8"/>
+                    <ListBox x:Name="PriorityList" DisplayMemberPath="Label" Height="180" SelectionChanged="PriorityList_SelectionChanged"/>
+                    <WrapPanel Margin="0,8,0,0"><Button Content="Move up" Click="MoveUp_Click"/><Button Content="Move down" Click="MoveDown_Click"/><Button Content="Show all" Click="ShowAll_Click"/></WrapPanel>
+                    <TextBlock Text="SUBAGENTS" FontWeight="Bold" Margin="0,16,0,4"/>
+                    <ListBox x:Name="SubagentsList" Height="90"/>
+                    <Button Content="Manage subagents" Click="Subagents_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                </StackPanel></Border>
+                <Border Grid.Column="1" Background="#EAEFF6" CornerRadius="8" Padding="12" Margin="4,0"><StackPanel><TextBlock Text="TO DO" FontWeight="Bold" Margin="0,0,0,12"/><StackPanel x:Name="TodoColumn"/></StackPanel></Border>
+                <Border Grid.Column="2" Background="#EAEFF6" CornerRadius="8" Padding="12" Margin="4,0"><StackPanel><TextBlock Text="IN PROGRESS" FontWeight="Bold" Margin="0,0,0,12"/><StackPanel x:Name="ProgressColumn"/></StackPanel></Border>
+                <Border Grid.Column="3" Background="#EAEFF6" CornerRadius="8" Padding="12" Margin="4,0"><StackPanel><TextBlock Text="DONE" FontWeight="Bold" Margin="0,0,0,12"/><StackPanel x:Name="DoneColumn"/></StackPanel></Border>
+                <Border Grid.Column="4" Background="#EAEFF6" CornerRadius="8" Padding="12" Margin="4,0,0,0"><StackPanel><TextBlock Text="BLOCKED" FontWeight="Bold" Margin="0,0,0,12"/><StackPanel x:Name="BlockedColumn"/></StackPanel></Border>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

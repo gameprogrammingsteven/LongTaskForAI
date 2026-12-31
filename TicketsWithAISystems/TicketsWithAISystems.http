@@ -1,0 +1,12 @@
+@TicketsWithAISystems_HostAddress = http://localhost:5280
+
+GET {{TicketsWithAISystems_HostAddress}}/api/board
+Accept: application/json
+
+###
+
+# Replace the ID with a ticket ID from the board.
+GET {{TicketsWithAISystems_HostAddress}}/api/tickets/00000000-0000-0000-0000-000000000000/context
+Accept: application/json
+
+###
