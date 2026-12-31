@@ -28,4 +28,15 @@ public static class BoardTools
     [McpServerTool, Description("Read or update project-level orchestrator and default subagent model guidance. These values do not launch agents or validate provider availability.")]
     public static string SetProjectGuidance(BoardStore store, ProjectGuidance guidance) =>
         JsonSerializer.Serialize(store.SaveProjectGuidance(guidance), JsonOptions);
+
+    [McpServerTool, Description("List all independent Context Board projects. Only the active project is returned by list_board and other board tools.")]
+    public static string ListProjects(BoardStore store) => JsonSerializer.Serialize(store.ListProjects(), JsonOptions);
+
+    [McpServerTool, Description("Switch the active project used by board, ticket, document, and context tools.")]
+    public static string SwitchProject(BoardStore store, [Description("Project ID from list_projects.")] string projectId) =>
+        JsonSerializer.Serialize(store.SwitchProject(projectId), JsonOptions);
+
+    [McpServerTool, Description("Create and select an independent project. Template may be blank, app, or game; a template never changes another project.")]
+    public static string CreateProject(BoardStore store, [Description("New project name.")] string name, [Description("Blank, app, or game.")] string? template = null) =>
+        JsonSerializer.Serialize(store.CreateProject(name, template), JsonOptions);
 }

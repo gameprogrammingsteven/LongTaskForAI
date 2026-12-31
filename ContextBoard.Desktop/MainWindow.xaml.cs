@@ -11,6 +11,7 @@ public partial class MainWindow : Window
     private readonly EditorService editor;
     private Board board = new([], [], [], BoardStore.PriorityGuidance, [], [], new ProjectGuidance("", ""));
     private bool refreshing;
+    private bool switchingProject;
     private static readonly Choice[] Statuses = [new("todo", "To do"), new("in-progress", "In progress"), new("done", "Done"), new("blocked", "Blocked")];
     private static readonly Choice[] Verifications = [new("none", "None"), new("basic", "Only check basic functionality if possible"), new("tests", "Write tests/TDD")];
 
@@ -20,8 +21,30 @@ public partial class MainWindow : Window
         editor = new EditorService(directory);
         InitializeComponent();
         DataLocation.Text = $"Data: {directory}";
+        RefreshProjects();
         RefreshBoard();
     }
+
+    private void RefreshProjects()
+    {
+        var projects = store.ListProjects();
+        ProjectSelector.ItemsSource = projects;
+        ProjectSelector.SelectedItem = projects.FirstOrDefault(x => x.Id == store.ActiveProject.Id) ?? projects.FirstOrDefault();
+    }
+
+    private void ProjectSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (switchingProject || ProjectSelector.SelectedItem is not ProjectInfo project) return;
+        TryAction(() => { switchingProject = true; store.SwitchProject(project.Id); RefreshBoard(); switchingProject = false; });
+    }
+
+    private void NewProject_Click(object sender, RoutedEventArgs e) => TryAction(() =>
+    {
+        var window = new ProjectTemplateWindow { Owner = this };
+        if (window.ShowDialog() != true) return;
+        store.CreateProject(window.ProjectName, window.Template);
+        RefreshProjects(); RefreshBoard();
+    });
 
     private void RefreshBoard()
     {
@@ -179,14 +202,6 @@ public partial class MainWindow : Window
         var names = form.AddText("Subagent names", string.Join(Environment.NewLine, board.Subagents), true);
         form.SetSave(() => { store.SaveSubagents(SplitLinks(names.Text)); RefreshBoard(); });
         form.ShowDialog();
-    });
-
-    private void Templates_Click(object sender, RoutedEventArgs e) => TryAction(() =>
-    {
-        var choice = MessageBox.Show(this, "Choose Yes for an app template, No for a game template, or Cancel. Templates add starter objectives and tickets to an empty board only.", "Choose a starter template", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-        if (choice == MessageBoxResult.Cancel) return;
-        store.ApplyTemplate(choice == MessageBoxResult.Yes ? "app" : "game");
-        RefreshBoard();
     });
 
     private void EditObjective(Objective? objective)

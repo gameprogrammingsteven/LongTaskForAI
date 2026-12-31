@@ -1,10 +1,15 @@
 using System.Text.RegularExpressions;
+using System.Text.Json;
 using LiteDB;
 
 public sealed partial class BoardStore : IDisposable
 {
-    private readonly LiteDatabase database;
-    private readonly string contextRoot;
+    private LiteDatabase database;
+    private string contextRoot = "";
+    private readonly string dataRoot;
+    private readonly string projectsFile;
+    private readonly string activeProjectFile;
+    private ProjectInfo activeProject = null!;
     private readonly object gate = new();
     private ILiteCollection<Objective> Objectives => database.GetCollection<Objective>("objectives");
     private ILiteCollection<Ticket> Tickets => database.GetCollection<Ticket>("tickets");
@@ -18,12 +23,71 @@ public sealed partial class BoardStore : IDisposable
 
     public BoardStore(string root)
     {
+        dataRoot = root;
+        projectsFile = Path.Combine(root, "projects.json");
+        activeProjectFile = Path.Combine(root, "active-project.txt");
         Directory.CreateDirectory(root);
-        contextRoot = Path.Combine(root, "context");
+        InitializeProjects();
+        var activeId = File.Exists(activeProjectFile) ? File.ReadAllText(activeProjectFile).Trim() : "";
+        var projects = ListProjectsCore();
+        activeProject = projects.FirstOrDefault(x => x.Id == activeId) ?? projects[0];
+        OpenProject(activeProject);
+    }
+
+    public ProjectInfo[] ListProjects() { lock (gate) return ListProjectsCore(); }
+    public ProjectInfo ActiveProject => activeProject;
+    private ProjectInfo[] ListProjectsCore() => System.Text.Json.JsonSerializer.Deserialize<ProjectInfo[]>(File.ReadAllText(projectsFile)) ?? [];
+
+    private void InitializeProjects()
+    {
+        if (File.Exists(projectsFile)) return;
+        var legacyDb = Path.Combine(dataRoot, "board.db");
+        var legacyContext = Path.Combine(dataRoot, "context");
+        var defaultId = Guid.NewGuid().ToString("D");
+        var projectRoot = Path.Combine(dataRoot, "projects", defaultId);
+        Directory.CreateDirectory(projectRoot);
+        if (File.Exists(legacyDb)) File.Move(legacyDb, Path.Combine(projectRoot, "board.db"));
+        if (Directory.Exists(legacyContext)) Directory.Move(legacyContext, Path.Combine(projectRoot, "context"));
+        File.WriteAllText(projectsFile, System.Text.Json.JsonSerializer.Serialize(new[] { new ProjectInfo(defaultId, "Default project", "") }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private void OpenProject(ProjectInfo project)
+    {
+        var projectRoot = Path.Combine(dataRoot, "projects", project.Id);
+        Directory.CreateDirectory(projectRoot);
+        contextRoot = Path.Combine(projectRoot, "context");
         Directory.CreateDirectory(Path.Combine(contextRoot, "app"));
         Directory.CreateDirectory(Path.Combine(contextRoot, "objectives"));
         Directory.CreateDirectory(Path.Combine(contextRoot, "screens"));
-        database = new LiteDatabase(new ConnectionString { Filename = Path.Combine(root, "board.db"), Connection = ConnectionType.Shared });
+        database = new LiteDatabase(new ConnectionString { Filename = Path.Combine(projectRoot, "board.db"), Connection = ConnectionType.Shared });
+        File.WriteAllText(activeProjectFile, project.Id);
+    }
+
+    public Board SwitchProject(string projectId)
+    {
+        lock (gate)
+        {
+            var project = ListProjectsCore().FirstOrDefault(x => x.Id == projectId) ?? throw new KeyNotFoundException("Project not found.");
+            database.Dispose();
+            activeProject = project;
+            OpenProject(project);
+            return GetBoard();
+        }
+    }
+
+    public Board CreateProject(string name, string? template)
+    {
+        lock (gate)
+        {
+            if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Project name is required.");
+            var projects = ListProjectsCore();
+            if (projects.Any(x => string.Equals(x.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))) throw new ArgumentException("A project with that name already exists.");
+            var project = new ProjectInfo(Guid.NewGuid().ToString("D"), name.Trim(), template ?? "");
+            File.WriteAllText(projectsFile, System.Text.Json.JsonSerializer.Serialize(projects.Append(project), new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+            database.Dispose(); activeProject = project; OpenProject(project);
+            if (!string.IsNullOrWhiteSpace(template)) ApplyTemplate(template);
+            return GetBoard();
+        }
     }
 
     public static string ResolveDataDirectory(string? configuredRoot, string contentRoot)
@@ -407,3 +471,5 @@ public record TicketContext(Ticket Ticket, Objective Objective, ContextDocument[
 public record ScreenInput(string? Title, string? Description, string[]? WebLinks = null);
 public record ProjectGuidance(string Orchestrator, string DefaultModel);
 public record ExternalLinkInput(string Scope, string Path, bool IsDirectory);
+public record ProjectInfo(string Id, string Name, string Template);
+public record ProjectCreationInput(string Name, string? Template);

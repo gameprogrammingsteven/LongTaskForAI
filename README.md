@@ -4,6 +4,12 @@ A Windows-first, local Kanban board for AI-oriented tickets. Group work under a 
 
 The native desktop app uses LiteDB directly; an optional local server provides HTTP and MCP access to the same board. The desktop app does not require the server or a browser.
 
+## Projects and templates
+
+The app supports multiple independent projects. Each project has its own LiteDB board, Markdown context, external links, objectives, tickets, subagents, and project guidance. Use the project selector at the top of the desktop window to switch boards. **New project** opens a thumbnail-style template chooser: Blank project, App project, or Game project. Choosing a template creates a new project; it never replaces or modifies the current project.
+
+Existing single-board data is automatically migrated into a project named **Default project** the first time the updated app starts. Project data is stored below `%LOCALAPPDATA%\ContextBoard\projects`; do not delete that directory when updating.
+
 ## Prerequisites
 
 - Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (or a newer SDK able to build .NET 10).
@@ -59,6 +65,7 @@ dotnet run --project .\TicketsWithAISystems\TicketsWithAISystems.csproj
 The server can run alongside the desktop app and uses the same default data directory. Use **Refresh** in the desktop app to pick up server-side changes. This is a single-user app; avoid editing the same ticket or Markdown document in both places simultaneously. The server retains its optional browser UI at <http://localhost:5280>.
 
 - `GET /api/board` lists objectives, tickets, and project `subagents`. `PUT /api/subagents` replaces the catalog with a JSON array of names.
+- `GET /api/projects` lists projects. `PUT /api/projects/<project-id>` switches the server's active project. `POST /api/projects` with `{ "name": "My app", "template": "app" }` creates and selects a new independent project. Template values are `app`, `game`, or omitted for blank.
 - `GET /api/guidance` and `PUT /api/guidance` read and update the optional orchestrator and default subagent model guidance. These values are metadata for the consuming harness; they do not launch agents, validate providers, or contain credentials.
 - `GET /api/screens`, `POST /api/screens`, `PUT /api/screens/<screen-id>`, and `DELETE /api/screens/<screen-id>` manage screen/page context entities. Screen documents must still be explicitly linked to tickets.
 - `POST /api/external-links` accepts `{ "scope": "app", "path": "...", "isDirectory": false }` for an absolute file/folder or HTTP/HTTPS URL. `GET /api/external-links` lists the resulting links.

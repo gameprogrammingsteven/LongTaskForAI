@@ -45,6 +45,9 @@ app.Use(async (context, next) =>
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapGet("/api/board", (BoardStore store) => store.GetBoard());
+app.MapGet("/api/projects", (BoardStore store) => store.ListProjects());
+app.MapPut("/api/projects/{id}", (string id, BoardStore store) => store.SwitchProject(id));
+app.MapPost("/api/projects", (ProjectCreationInput input, BoardStore store) => store.CreateProject(input.Name, input.Template));
 app.MapPost("/api/objectives", (ObjectiveInput input, BoardStore store) => store.SaveObjective(null, input));
 app.MapPut("/api/objectives/{id:guid}", (Guid id, ObjectiveInput input, BoardStore store) => store.SaveObjective(id, input));
 app.MapPut("/api/objectives/order", (Guid[] ids, BoardStore store) => { store.ReorderObjectives(ids); return store.GetBoard(); });

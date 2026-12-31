@@ -9,10 +9,11 @@
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <StackPanel><TextBlock Text="CONTEXT BOARD" Foreground="#4F46E5" FontWeight="Bold" FontSize="12"/><TextBlock Text="Work, with the whole picture." FontSize="23" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ComboBox x:Name="ProjectSelector" Width="180" DisplayMemberPath="Name" SelectionChanged="ProjectSelector_SelectionChanged" ToolTip="Current project"/>
+                    <Button Content="New project" Click="NewProject_Click"/>
                     <Button Content="Context documents" Click="Documents_Click"/>
                     <Button Content="+ Objective" Click="AddObjective_Click"/>
                     <Button Content="+ Ticket" Click="AddTicket_Click" Background="#4F46E5" Foreground="White"/>
-                    <Button Content="Templates" Click="Templates_Click"/>
                     <Button Content="&#x2699;" ToolTip="Settings" AutomationProperties.Name="Settings" FontSize="18" Click="Settings_Click"/>
                 </StackPanel>
             </Grid>
